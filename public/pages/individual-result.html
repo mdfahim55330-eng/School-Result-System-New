@@ -128,9 +128,9 @@
         if (!editId && !App.$("#exam").value) return App.toast("Please select an exam.", "error");
         if (!name || !roll) return App.toast("Student name and roll are required.", "error");
         const digits = "০১২৩৪৫৬৭৮৯";
-        const rawPhone = App.$("#guardian-phone").value.trim().replace(/[০-৯]/g, d => String(digits.indexOf(d))).replace(/[\\s()-]/g, "");
+        const rawPhone = App.$("#guardian-phone").value.trim().replace(/[০-৯]/g, d => String(digits.indexOf(d))).replace(/[\s()-]/g, "");
         let phone = rawPhone.startsWith("+880") ? "0" + rawPhone.slice(4) : rawPhone.startsWith("880") ? "0" + rawPhone.slice(3) : rawPhone;
-        if (!/^01[3-9]\\d{8}$/.test(phone)) return App.toast("Enter a valid Bangladesh guardian mobile number.", "error");
+        if (!/^01[3-9]\d{8}$/.test(phone)) return App.toast("Enter a valid Bangladesh guardian mobile number.", "error");
         const results = collect();
         if (!results.length) return App.toast("Please enter the marks.", "error");
         const student = { name: name, roll: roll, registration: App.$("#registration").value.trim(), group_name: App.$("#group").value, guardian_phone: phone };
