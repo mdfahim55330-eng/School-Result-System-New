@@ -36,8 +36,8 @@ const config = {
         eiin: env.SCHOOL_EIIN || ""
     },
 
-    // Position ranking is fixed in reports.js: GPA descending, then total marks.
-    // Equal total marks share a position; failed students are unranked.
+    // Position ranking is fixed in reports.js: total marks descending, then GPA.
+    // Equal total marks share a position; failed students are listed afterward by total marks.
 
     upload: {
         maxBytes: toInt(env.UPLOAD_MAX_MB, 5) * 1024 * 1024,
