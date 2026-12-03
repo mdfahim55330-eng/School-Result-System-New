@@ -281,7 +281,21 @@ test("bulk import: preview, errors, duplicates, Bengali, optional 4th subject", 
 });
 
 test("merit positions, statistics, tabulation, exports, backup", async () => {
-    // Students now: rahim(4.67) sumi(?) rahim-bn(5) karim(?) failer(fail)
+    // Add two more failed students to verify that Fail rows remain listed and sort by total marks.
+    let failedResult = await admin.post("/api/admin/results/individual", {
+        exam_id: ids.exam,
+        student: { name: "High Marks Fail", roll: "15", group_name: "Science" },
+        results: marks(10, 70, 70)
+    });
+    assert.equal(failedResult.status, 200, JSON.stringify(failedResult.data));
+    failedResult = await admin.post("/api/admin/results/individual", {
+        exam_id: ids.exam,
+        student: { name: "Low Marks Fail", roll: "16", group_name: "Science" },
+        results: marks(30, 30, 30)
+    });
+    assert.equal(failedResult.status, 200, JSON.stringify(failedResult.data));
+
+    // Students now include three failed students with different total marks.
     const merit = (await admin.get("/api/admin/reports/merit?class_name=Ten&exam_name=Annual&exam_year=2026")).data;
     const byName = Object.fromEntries(merit.students.map((s) => [s.name, s]));
     // Both have GPA 4.67; Rahim Uddin has higher total marks, so he is first.
@@ -291,16 +305,24 @@ test("merit positions, statistics, tabulation, exports, backup", async () => {
     assert.equal(byName["রহিম আহমেদ"].position, 2);
     assert.equal(byName["Failer"].position, null);            // failed students are not ranked
     assert.equal(byName["Failer"].result_status, "Fail");
+    assert.equal(byName["High Marks Fail"].position, null);
+    assert.equal(byName["Low Marks Fail"].position, null);
+    const failedStudents = merit.students.filter((s) => s.result_status === "Fail");
+    assert.deepEqual(failedStudents.map((s) => s.name), [
+        "High Marks Fail", "Failer", "Low Marks Fail"
+    ]);
+    assert.ok(failedStudents.every((s) => s.position === null));
+    assert.ok(merit.students.slice(0, -failedStudents.length).every((s) => s.result_status === "Pass"));
     // positions are consecutive competition ranks
     const ranked = merit.students.filter((s) => s.position !== null).map((s) => s.position);
     assert.deepEqual(ranked, [...ranked].sort((a, b) => a - b));
 
     const stats = (await admin.get("/api/admin/reports/statistics?class_name=Ten&exam_name=Annual&exam_year=2026")).data;
     assert.equal(stats.summary.total_students, merit.students.length);
-    assert.equal(stats.summary.failed, 1);
+    assert.equal(stats.summary.failed, 3);
     assert.equal(stats.subjects.length, 4);
     const bangla = stats.subjects.find((s) => s.subject_code === "101");
-    assert.equal(bangla.failed, 1);
+    assert.equal(bangla.failed, 3);
 
     const tab = (await admin.get("/api/admin/reports/tabulation?class_name=Ten&exam_name=Annual&exam_year=2026")).data;
     assert.equal(tab.subjects.length, 4);
