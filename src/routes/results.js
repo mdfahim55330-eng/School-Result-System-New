@@ -48,8 +48,18 @@ function duplicateMessage(roll, existing) {
         `Please use a different roll or edit the existing result.`;
 }
 
+const BN_DIGITS = { "০": "0", "১": "1", "২": "2", "৩": "3", "৪": "4", "৫": "5", "৬": "6", "৭": "7", "৮": "8", "৯": "9" };
+function normalizeGuardianPhone(value) {
+    let phone = String(value ?? "").trim().replace(/[০-৯]/g, (d) => BN_DIGITS[d]).replace(/[\\s()-]/g, "");
+    if (phone.startsWith("+880")) phone = "0" + phone.slice(4);
+    else if (phone.startsWith("880")) phone = "0" + phone.slice(3);
+    if (!/^01[3-9]\\d{8}$/.test(phone)) throw httpError(400, "Enter a valid Bangladesh guardian mobile number (e.g. 01712345678 or +8801712345678).");
+    return phone;
+}
+
 const studentSchema = z.object({
     name: text(200, "Student name"),
+    guardian_phone: z.string().trim().min(1, "Guardian phone number is required.").max(30).transform(normalizeGuardianPhone),
     roll: text(50, "Roll"),
     registration: z.string().trim().max(100).optional().default(""),
     group_name: z.string().trim().max(50).optional().default("")
@@ -75,9 +85,9 @@ router.get("/results", async (req, res) => {
     const params = [];
 
     if (search) {
-        conditions.push(`(name ILIKE ? OR roll ILIKE ? OR registration ILIKE ?)`);
+        conditions.push(`(name ILIKE ? OR roll ILIKE ? OR registration ILIKE ? OR guardian_phone ILIKE ?)`);
         const like = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
-        params.push(like, like, like);
+        params.push(like, like, like, like);
     }
     if (className) { conditions.push(`class_name = ?`); params.push(className); }
     if (examName) { conditions.push(`exam_name = ?`); params.push(examName); }
@@ -91,7 +101,7 @@ router.get("/results", async (req, res) => {
 
     const where = conditions.length ? " WHERE " + conditions.join(" AND ") : "";
     const rows = await db.all(
-        `SELECT id, name, roll, registration, class_name, group_name, exam_name, exam_year,
+        `SELECT id, name, roll, registration, guardian_phone, class_name, group_name, exam_name, exam_year,
                 final_gpa, final_grade, result_status, status, created_at
          FROM students${where}
          ORDER BY id DESC
@@ -247,7 +257,7 @@ router.get("/results/:id", async (req, res) => {
     const studentId = idParam(req);
 
     const student = await db.one(
-        `SELECT id, name, roll, registration, class_name, group_name, exam_name, exam_year,
+        `SELECT id, name, roll, registration, guardian_phone, class_name, group_name, exam_name, exam_year,
                 institute_name, eiin, status, final_gpa, final_grade, result_status
          FROM students WHERE id = ?`,
         [studentId]
@@ -280,7 +290,7 @@ const createSchema = z.object({
 
 router.post("/results/individual", async (req, res) => {
     const body = req.body || {};
-    if (!body.exam_id || !body.student || !body.student.name || !body.student.roll ||
+    if (!body.exam_id || !body.student || !body.student.name || !body.student.roll || !body.student.guardian_phone ||
         !Array.isArray(body.results) || body.results.length === 0) {
         throw httpError(400, "Exam, student information and subject results are required.");
     }
@@ -348,7 +358,7 @@ const updateSchema = z.object({
 router.put("/results/:id", async (req, res) => {
     const studentId = idParam(req);
     const body = req.body || {};
-    if (!body.student || !body.student.name || !body.student.roll ||
+    if (!body.student || !body.student.name || !body.student.roll || !body.student.guardian_phone ||
         !Array.isArray(body.results) || body.results.length === 0) {
         throw httpError(400, "Complete student and result data are required.");
     }
@@ -393,10 +403,10 @@ router.put("/results/:id", async (req, res) => {
         try {
             await client.query(
                 `UPDATE students
-                 SET name = $1, roll = $2, registration = $3, group_name = $4,
-                     final_gpa = $5, final_grade = $6, result_status = $7, updated_at = now()
-                 WHERE id = $8`,
-                [student.name, student.roll, student.registration || "", student.group_name || "",
+                 SET name = $1, roll = $2, registration = $3, group_name = $4, guardian_phone = $5,
+                     final_gpa = $6, final_grade = $7, result_status = $8, updated_at = now()
+                 WHERE id = $9`,
+                [student.name, student.roll, student.registration || "", student.group_name || "", student.guardian_phone,
                  graded.final.gpa, graded.final.grade, graded.final.status, studentId]
             );
         } catch (error) {
