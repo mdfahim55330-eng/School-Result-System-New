@@ -119,10 +119,10 @@ const REG_KEYS = ["Registration", "Reg", "Registration No", "Registration Number
 const GROUP_KEYS = ["Group", "Group Name", "গ্রুপ"];
 const PHONE_KEYS = ["Guardian Phone", "Guardian Phone Number", "Guardian Mobile", "Phone", "Mobile", "অভিভাবকের মোবাইল"];
 function normalizeGuardianPhone(value) {
-    let phone = bnToAsciiDigits(text(value)).replace(/[\\s()-]/g, "");
+    let phone = bnToAsciiDigits(text(value)).replace(/[\s()-]/g, "");
     if (phone.startsWith("+880")) phone = "0" + phone.slice(4);
     else if (phone.startsWith("880")) phone = "0" + phone.slice(3);
-    return /^01[3-9]\\d{8}$/.test(phone) ? phone : "";
+    return /^01[3-9]\d{8}$/.test(phone) ? phone : "";
 }
 
 function findColumn(columns, wantedKeys) {
