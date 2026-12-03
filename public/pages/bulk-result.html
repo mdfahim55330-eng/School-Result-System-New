@@ -59,7 +59,7 @@
         <div id="chips" class="mb-4 flex flex-wrap gap-2"></div>
         <div class="table-wrap max-h-[28rem] overflow-y-auto">
             <table class="table">
-                <thead class="sticky top-0"><tr><th>Row</th><th>Name</th><th>Roll</th><th>Status</th><th>GPA</th><th>Problem</th></tr></thead>
+                <thead class="sticky top-0"><tr><th>Row</th><th>Name</th><th>Roll</th><th>Guardian Phone</th><th>Status</th><th>GPA</th><th>Problem</th></tr></thead>
                 <tbody id="preview-rows"></tbody>
             </table>
         </div>
@@ -108,7 +108,7 @@
             let status;
             if (!x.valid) status = x.state === "skip" ? '<span class="badge-amber">Skipped</span>' : '<span class="badge-red">Problem</span>';
             else status = x.state === "update" ? '<span class="badge-blue">Replace</span>' : '<span class="badge-green">New</span>';
-            return "<tr><td>" + x.row + '</td><td class="font-medium text-slate-900">' + App.esc(x.name) + "</td><td>" + App.esc(x.roll) + "</td><td>" + status + "</td><td>" +
+            return "<tr><td>" + x.row + '</td><td class="font-medium text-slate-900">' + App.esc(x.name) + "</td><td>" + App.esc(x.roll) + "</td><td>" + App.esc(x.guardian_phone || "-") + "</td><td>" + status + "</td><td>" +
                 (x.gpa === null ? "-" : App.fmtGpa(x.gpa) + " " + App.resultBadge(x.result)) + '</td><td class="text-xs text-red-600">' + App.esc(x.errors.join(" ")) + "</td></tr>";
         }).join("");
         App.$("#preview").classList.remove("hidden");
