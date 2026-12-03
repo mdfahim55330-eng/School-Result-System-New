@@ -22,6 +22,7 @@
                     <div><label class="label" for="name">Student name</label><input id="name" class="input" maxlength="200" required></div>
                     <div><label class="label" for="roll">Roll</label><input id="roll" class="input" maxlength="50" inputmode="numeric" required></div>
                     <div><label class="label" for="registration">Registration (optional)</label><input id="registration" class="input" maxlength="100"></div>
+                    <div><label class="label" for="guardian-phone">Guardian Phone Number</label><input id="guardian-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" placeholder="01712345678" required></div>
                     <div><label class="label" for="group">Group</label>
                         <select id="group" class="input"><option value="Science">Science</option><option value="Commerce">Commerce</option><option value="Arts">Arts</option><option value="">None</option></select></div>
                 </div>
@@ -126,9 +127,13 @@
         const name = App.$("#name").value.trim(), roll = App.$("#roll").value.trim();
         if (!editId && !App.$("#exam").value) return App.toast("Please select an exam.", "error");
         if (!name || !roll) return App.toast("Student name and roll are required.", "error");
+        const digits = "০১২৩৪৫৬৭৮৯";
+        const rawPhone = App.$("#guardian-phone").value.trim().replace(/[০-৯]/g, d => String(digits.indexOf(d))).replace(/[\\s()-]/g, "");
+        let phone = rawPhone.startsWith("+880") ? "0" + rawPhone.slice(4) : rawPhone.startsWith("880") ? "0" + rawPhone.slice(3) : rawPhone;
+        if (!/^01[3-9]\\d{8}$/.test(phone)) return App.toast("Enter a valid Bangladesh guardian mobile number.", "error");
         const results = collect();
         if (!results.length) return App.toast("Please enter the marks.", "error");
-        const student = { name: name, roll: roll, registration: App.$("#registration").value.trim(), group_name: App.$("#group").value };
+        const student = { name: name, roll: roll, registration: App.$("#registration").value.trim(), group_name: App.$("#group").value, guardian_phone: phone };
 
         const btn = App.$("#save");
         btn.disabled = true;
@@ -144,7 +149,7 @@
     }
 
     function clearStudent() {
-        ["#name", "#roll", "#registration"].forEach(function (s) { App.$(s).value = ""; });
+        ["#name", "#roll", "#registration", "#guardian-phone"].forEach(function (s) { App.$(s).value = ""; });
         App.$$(".marks").forEach(function (i) { i.value = ""; });
         update();
         App.$("#roll").focus();
@@ -188,6 +193,7 @@
             const s = r.data.student;
             App.$("#name").value = s.name || ""; App.$("#roll").value = s.roll || ""; App.$("#registration").value = s.registration || "";
             App.$("#group").value = s.group_name || "";
+            App.$("#guardian-phone").value = s.guardian_phone || "";
             const note = App.$("#exam-note");
             note.textContent = s.exam_name + " " + s.exam_year + " - " + s.class_name + " (the exam of an existing result cannot be changed)";
             note.classList.remove("hidden");
