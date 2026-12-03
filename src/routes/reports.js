@@ -105,12 +105,17 @@ function csvCell(value) {
     return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 }
 
-function exportTable(data) {
-    const head = ["Position", "Roll", "Name", "Registration", "Group",
+async function exportTable(data) {
+    const phoneRows = await db.all(
+        `SELECT id, guardian_phone FROM students WHERE class_name = ? AND exam_name = ? AND exam_year = ?`,
+        [data.meta.class_name, data.meta.exam_name, data.meta.exam_year]
+    );
+    const phoneById = new Map(phoneRows.map((s) => [Number(s.id), s.guardian_phone || ""]));
+    const head = ["Position", "Roll", "Name", "Registration", "Group", "Guardian Phone",
         ...data.subjects.map((s) => `${s.subject_name} (${s.subject_code})`),
         "Total Marks", "GPA", "Grade", "Result", "Status"];
     const rows = data.students.map((s) => [
-        s.position ?? "", s.roll, s.name, s.registration, s.group_name,
+        s.position ?? "", s.roll, s.name, s.registration, s.group_name, phoneById.get(Number(s.id)) || "",
         ...data.subjects.map((sub) => (s.marks[sub.id] === undefined ? "" : s.marks[sub.id])),
         s.total_marks, s.final_gpa.toFixed(2), s.final_grade, s.result_status, s.status
     ]);
@@ -123,7 +128,7 @@ function safeName(meta, ext) {
 
 router.get("/export/results.csv", requireAdminRole, async (req, res) => {
     const data = await report(req.query);
-    const { head, rows } = exportTable(data);
+    const { head, rows } = await exportTable(data);
     const csv = "\uFEFF" + [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
     await audit.log(req, "export", "exam", null,
         `Exported CSV: Class ${data.meta.class_name} - ${data.meta.exam_name} ${data.meta.exam_year}`);
@@ -134,7 +139,7 @@ router.get("/export/results.csv", requireAdminRole, async (req, res) => {
 
 router.get("/export/results.xlsx", requireAdminRole, async (req, res) => {
     const data = await report(req.query);
-    const { head, rows } = exportTable(data);
+    const { head, rows } = await exportTable(data);
 
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Results");
