@@ -157,6 +157,7 @@ async function migrate() {
         }
 
         await client.query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ`);
+        await client.query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS guardian_phone TEXT NOT NULL DEFAULT ''`);
 
         // ------------------------------------------------------------------
         // 3. New tables
