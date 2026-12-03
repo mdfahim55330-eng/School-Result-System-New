@@ -152,11 +152,23 @@ async function getExamReport(filters) {
 
     assignPositions(students);
 
-    // Order: ranked students first (by position), then everybody else by roll.
+    // Keep every student in the report: ranked Pass students first by position,
+    // then Fail students by total marks descending. Failed students remain unranked.
     students.sort((a, b) => {
-        const pa = a.position === null ? Infinity : a.position;
-        const pb = b.position === null ? Infinity : b.position;
-        if (pa !== pb) return pa - pb;
+        const aFailed = a.result_status !== "Pass";
+        const bFailed = b.result_status !== "Pass";
+
+        if (aFailed !== bFailed) return aFailed ? 1 : -1;
+
+        if (!aFailed) {
+            const pa = a.position === null ? Infinity : a.position;
+            const pb = b.position === null ? Infinity : b.position;
+            if (pa !== pb) return pa - pb;
+            return compareRoll(a.roll, b.roll);
+        }
+
+        const marksDifference = round2(b.total_marks) - round2(a.total_marks);
+        if (marksDifference !== 0) return marksDifference;
         return compareRoll(a.roll, b.roll);
     });
 
