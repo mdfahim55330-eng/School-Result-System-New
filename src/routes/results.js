@@ -50,10 +50,10 @@ function duplicateMessage(roll, existing) {
 
 const BN_DIGITS = { "০": "0", "১": "1", "২": "2", "৩": "3", "৪": "4", "৫": "5", "৬": "6", "৭": "7", "৮": "8", "৯": "9" };
 function normalizeGuardianPhone(value) {
-    let phone = String(value ?? "").trim().replace(/[০-৯]/g, (d) => BN_DIGITS[d]).replace(/[\\s()-]/g, "");
+    let phone = String(value ?? "").trim().replace(/[০-৯]/g, (d) => BN_DIGITS[d]).replace(/[\s()-]/g, "");
     if (phone.startsWith("+880")) phone = "0" + phone.slice(4);
     else if (phone.startsWith("880")) phone = "0" + phone.slice(3);
-    if (!/^01[3-9]\\d{8}$/.test(phone)) throw httpError(400, "Enter a valid Bangladesh guardian mobile number (e.g. 01712345678 or +8801712345678).");
+    if (!/^01[3-9]\d{8}$/.test(phone)) throw httpError(400, "Enter a valid Bangladesh guardian mobile number (e.g. 01712345678 or +8801712345678).");
     return phone;
 }
 
