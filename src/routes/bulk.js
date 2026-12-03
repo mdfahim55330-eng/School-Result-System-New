@@ -69,7 +69,7 @@ router.post("/bulk-preview", upload.single("excelFile"), async (req, res) => {
         response.counts = analysis.counts;
         response.not_held_subjects = subjects.filter((s) => (analysis.notHeldSubjectIds || []).includes(Number(s.id))).map((s) => s.subject_name);
         response.analysis = analysis.rows.map((r) => ({
-            row: r.row, name: r.name, roll: r.roll, registration: r.registration,
+            row: r.row, name: r.name, roll: r.roll, registration: r.registration, guardian_phone: r.guardian_phone,
             valid: r.valid, state: r.state, errors: r.errors, gpa: r.gpa, grade: r.grade, result: r.result
         }));
     }
@@ -113,17 +113,17 @@ router.post("/bulk-import", upload.single("excelFile"), async (req, res) => {
         for (const subjectId of notHeldSubjectIds) await client.query(`INSERT INTO exam_not_held_subjects (exam_id, subject_id) VALUES ($1, $2) ON CONFLICT (exam_id, subject_id) DO NOTHING`, [exam.id, subjectId]);
         for (const item of good) {
             const { processed, final } = gradeSubjects(subjectsById, item.marks);
-            const student = { name: item.name, roll: item.roll, registration: item.registration, group_name: item.group_name };
+            const student = { name: item.name, roll: item.roll, registration: item.registration, group_name: item.group_name, guardian_phone: item.guardian_phone };
 
             if (item.state === "update") {
                 await client.query(
                     `UPDATE students
-                     SET name = $1, registration = $2, group_name = $3,
-                         final_gpa = $4, final_grade = $5, result_status = $6,
-                         status = CASE WHEN $7 THEN 'published' ELSE status END,
+                     SET name = $1, registration = $2, group_name = $3, guardian_phone = $4,
+                         final_gpa = $5, final_grade = $6, result_status = $7,
+                         status = CASE WHEN $8 THEN 'published' ELSE status END,
                          updated_at = now()
-                     WHERE id = $8`,
-                    [student.name, student.registration, student.group_name,
+                     WHERE id = $9`,
+                    [student.name, student.registration, student.group_name, student.guardian_phone,
                      final.gpa, final.grade, final.status, publish, item.existing_id]
                 );
                 await replaceResults(client, item.existing_id, processed);
