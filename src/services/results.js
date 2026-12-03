@@ -108,9 +108,9 @@ async function insertStudentWithResults(client, { exam, student, processed, fina
     try {
         const inserted = await client.query(
             `INSERT INTO students
-                (name, roll, registration, class_name, group_name, exam_name, exam_year,
+                (name, roll, registration, class_name, group_name, guardian_phone, exam_name, exam_year,
                  final_gpa, final_grade, result_status, status)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
              RETURNING id`,
             [
                 student.name,
@@ -118,6 +118,7 @@ async function insertStudentWithResults(client, { exam, student, processed, fina
                 student.registration || "",
                 exam.class_name,
                 student.group_name || "",
+                student.guardian_phone,
                 exam.exam_name,
                 exam.exam_year,
                 final.gpa,
